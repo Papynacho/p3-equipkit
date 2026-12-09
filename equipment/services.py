@@ -22,9 +22,12 @@ class EquipmentService:
         except Equipment.DoesNotExist as exc:
             raise EquipmentNotFoundError from exc
 
+
     @transaction.atomic
     def borrow_equipment(self, equipment_id: int, first_name: str, last_name: str) -> Equipment:
         equipment = self.find_equipment(equipment_id)
+        if not equipment.is_available:
+            raise EquipmentUnavailableError
         equipment.borrower_first_name = first_name
         equipment.borrower_last_name = last_name
         equipment.borrowed_at = timezone.now()
