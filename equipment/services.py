@@ -38,4 +38,10 @@ class EquipmentService:
 
     @transaction.atomic
     def return_equipment(self, equipment_id: int) -> Equipment:
-        raise NotImplementedError
+        equipment = self.find_equipment(equipment_id)
+        if equipment.is_available:
+            raise EquipmentAlreadyAvailableError
+        equipment.returned_at = timezone.now()
+        equipment.is_available = True
+        equipment.save()
+        return equipment
