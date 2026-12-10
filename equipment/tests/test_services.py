@@ -98,6 +98,14 @@ def test_return_equipment_refused():
     assert new_equipment.borrowed_at == borrow_date
     assert new_equipment.returned_at == returned_date
 
+@pytest.mark.django_db
+def test_return_equipment_notfound():
+    service = EquipmentService()
+    with pytest.raises(EquipmentNotFoundError):
+        service.return_equipment(999)
+
+
+
 
 
 
