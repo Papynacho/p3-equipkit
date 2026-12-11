@@ -1,12 +1,15 @@
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import SimpleRouter
+from .views import EquipmentDetailView, EquipmentViewSet
 
-from .views import EquipmentDetailView, EquipmentListView
+
+router = SimpleRouter()
+router.register(prefix="equipment", viewset=EquipmentViewSet, basename="equipment")
 
 urlpatterns = [
-    path("equipment/", EquipmentListView.as_view(), name="equipment-list"),
-    path(
-        "equipment/<int:equipment_id>/<str:action>/",
-        EquipmentDetailView.as_view(),
-        name="equipment-action",
+    path("equipment/<int:equipment_id>/<str:action>/",
+         EquipmentDetailView.as_view(),
+         name="equipment-action"),
+    path("", include(router.urls)
     ),
 ]

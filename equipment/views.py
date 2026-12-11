@@ -1,15 +1,15 @@
-from rest_framework import generics
+from rest_framework import generics, mixins, viewsets
 
 from .models import Equipment
 from .serializers import EquipmentSerializer
 
 
-class EquipmentListView(generics.ListAPIView):
+class EquipmentViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     queryset = Equipment.objects.all()
     serializer_class = EquipmentSerializer
 
 
-class EquipmentDetailView(generics.GenericAPIView):
+class EquipmentDetailView(generics. GenericAPIView):
     queryset = Equipment.objects.all()
     serializer_class = EquipmentSerializer
 
