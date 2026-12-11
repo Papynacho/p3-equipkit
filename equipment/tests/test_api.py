@@ -1,6 +1,8 @@
 import pytest
 from rest_framework.test import APIClient
+
 from equipment.models import Equipment
+
 
 @pytest.mark.django_db
 def test_list_equipment_returns_all_equipment():

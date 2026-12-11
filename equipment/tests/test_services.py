@@ -1,10 +1,13 @@
-from django.utils import timezone
-from equipment.services import (EquipmentService,
-                                EquipmentNotFoundError,
-                                EquipmentUnavailableError,
-                                EquipmentAlreadyAvailableError)
 import pytest
+from django.utils import timezone
+
 from equipment.models import Equipment
+from equipment.services import (
+    EquipmentAlreadyAvailableError,
+    EquipmentNotFoundError,
+    EquipmentService,
+    EquipmentUnavailableError,
+)
 
 
 @pytest.mark.django_db
