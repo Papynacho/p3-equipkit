@@ -15,3 +15,20 @@ def test_list_equipment_returns_all_equipment():
     assert response.status_code == 200
     assert len(data) == 2
     assert {item["name"] for item in data} == {"Chariot", "Perceuse"}
+
+
+@pytest.mark.django_db
+def test_borrow_equipment_returns_200():
+    equipment = Equipment.objects.create(name="Chariot", category="Vehicle")
+    client = APIClient()
+    body = {"first_name": "Pierre", "last_name": "Paul"}
+    response = client.put(f"/api/equipment/{equipment.id}/borrow/", body, format="json")
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["name"] == "Chariot"
+    assert data["is_available"] is False
+    assert data["returned_at"] is None
+    assert data["borrowed_at"] is not None
+    assert data["borrower_first_name"] == body["first_name"]
+    assert data["borrower_last_name"] == body["last_name"]
