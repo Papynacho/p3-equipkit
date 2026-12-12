@@ -55,4 +55,20 @@ def test_borrow_unknown_equipment_returns_404():
     assert response.status_code == 404
 
 
-
+@pytest.mark.django_db
+def test_borrow_unavailable_equipment_returns_400():
+    equipment = Equipment.objects.create(
+        name="Chariot",
+        category="Vehicle",
+        borrower_first_name="Pierre",
+        borrower_last_name="Paul",
+        is_available=False,
+    )
+    client = APIClient()
+    body = {"first_name": "Alice", "last_name": "Raoul"}
+    response = client.put(f"/api/equipment/{equipment.id}/borrow/", body, format="json")
+    equipment.refresh_from_db()
+    assert response.status_code == 400
+    assert equipment.borrower_first_name == "Pierre"
+    assert equipment.borrower_last_name == "Paul"
+    assert equipment.is_available is False
