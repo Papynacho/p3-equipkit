@@ -33,6 +33,7 @@ def test_borrow_equipment_returns_200():
     assert data["borrower_first_name"] == body["first_name"]
     assert data["borrower_last_name"] == body["last_name"]
 
+
 @pytest.mark.django_db
 def test_borrow_equipment_with_invalid_body_returns_400():
     equipment = Equipment.objects.create(name="Chariot", category="Vehicle")
@@ -44,6 +45,14 @@ def test_borrow_equipment_with_invalid_body_returns_400():
     assert response.status_code == 400
     assert equipment.is_available is True
     assert "last_name" in data
+
+
+@pytest.mark.django_db
+def test_borrow_unknown_equipment_returns_404():
+    client = APIClient()
+    body = {"first_name": "Pierre", "last_name": "Paul"}
+    response = client.put(f"/api/equipment/{999}/borrow/", body, format="json")
+    assert response.status_code == 404
 
 
 

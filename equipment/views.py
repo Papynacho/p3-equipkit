@@ -1,10 +1,11 @@
-from rest_framework import mixins, viewsets
+from rest_framework import mixins, viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from .composition import build_equipment_service
 from .models import Equipment
 from .serializers import BorrowRequestSerializer, EquipmentSerializer
+from .services import EquipmentNotFoundError
 
 
 class EquipmentViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -17,9 +18,13 @@ class EquipmentViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         serializer = BorrowRequestSerializer(data=data)
         serializer.is_valid(raise_exception=True)
         service = build_equipment_service()
-        equipment = service.borrow_equipment(
+        try:
+            equipment = service.borrow_equipment(
             pk,
             first_name=serializer.validated_data["first_name"],
             last_name=serializer.validated_data["last_name"],
         )
+        except EquipmentNotFoundError:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+
         return Response(EquipmentSerializer(equipment).data)
