@@ -30,6 +30,7 @@ def test_borrow_equipment_reussi():
     assert new_equipment.borrowed_at is not None
     assert new_equipment.returned_at is None
 
+
 @pytest.mark.django_db
 def test_borrow_equipment_refused():
     service = EquipmentService()
@@ -40,7 +41,7 @@ def test_borrow_equipment_refused():
         is_available=False,
         borrower_first_name="Pierre",
         borrower_last_name="Paul",
-        borrowed_at=date
+        borrowed_at=date,
     )
     with pytest.raises(EquipmentUnavailableError):
         service.borrow_equipment(
@@ -55,6 +56,7 @@ def test_borrow_equipment_refused():
     assert new_equipment.borrowed_at == date
     assert new_equipment.returned_at is None
 
+
 @pytest.mark.django_db
 def test_return_equipment_success():
     service = EquipmentService()
@@ -65,7 +67,7 @@ def test_return_equipment_success():
         is_available=False,
         borrower_first_name="Pierre",
         borrower_last_name="Paul",
-        borrowed_at=date
+        borrowed_at=date,
     )
 
     service.return_equipment(new_equipment.id)
@@ -76,6 +78,7 @@ def test_return_equipment_success():
     assert new_equipment.borrowed_at == date
     assert new_equipment.returned_at is not None
     assert new_equipment.returned_at > date
+
 
 @pytest.mark.django_db
 def test_return_equipment_refused():
@@ -89,7 +92,7 @@ def test_return_equipment_refused():
         borrower_first_name="Emile",
         borrower_last_name="Louis",
         borrowed_at=borrow_date,
-        returned_at=returned_date
+        returned_at=returned_date,
     )
 
     with pytest.raises(EquipmentAlreadyAvailableError):
@@ -101,14 +104,9 @@ def test_return_equipment_refused():
     assert new_equipment.borrowed_at == borrow_date
     assert new_equipment.returned_at == returned_date
 
+
 @pytest.mark.django_db
 def test_return_equipment_notfound():
     service = EquipmentService()
     with pytest.raises(EquipmentNotFoundError):
         service.return_equipment(999)
-
-
-
-
-
-

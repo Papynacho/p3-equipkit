@@ -5,4 +5,3 @@ from equipment.services import EquipmentService
 def test_build_equipment_service():
     service = build_equipment_service()
     assert isinstance(service, EquipmentService)
-
