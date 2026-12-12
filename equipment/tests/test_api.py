@@ -2,7 +2,6 @@ import pytest
 from rest_framework.test import APIClient
 
 from equipment.models import Equipment
-from equipment.serializers import BorrowRequestSerializer
 
 
 @pytest.mark.django_db
