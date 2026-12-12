@@ -72,3 +72,44 @@ def test_borrow_unavailable_equipment_returns_400():
     assert equipment.borrower_first_name == "Pierre"
     assert equipment.borrower_last_name == "Paul"
     assert equipment.is_available is False
+
+
+@pytest.mark.django_db
+def test_return_equipment_returns_200():
+    equipment = Equipment.objects.create(
+        name="Chariot",
+        category="Vehicle",
+        borrower_first_name="Pierre",
+        borrower_last_name="Paul",
+        is_available=False,
+    )
+    client = APIClient()
+    response = client.put(f"/api/equipment/{equipment.id}/return/")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["borrower_first_name"] == "Pierre"
+    assert data["borrower_last_name"] == "Paul"
+    assert data["is_available"] is True
+    assert data["returned_at"] is not None
+    assert data["name"] == "Chariot"
+
+
+@pytest.mark.django_db
+def test_return_unknown_equipment_returns_404():
+    client = APIClient()
+    response = client.put(f"/api/equipment/{999}/return/")
+    assert response.status_code == 404
+    data = response.json()
+    assert "detail" in data
+
+
+@pytest.mark.django_db
+def test_return_available_equipment_returns_400():
+    equipment = Equipment.objects.create(name="Chariot", category="Vehicle")
+    client = APIClient()
+    response = client.put(f"/api/equipment/{equipment.id}/return/")
+    assert response.status_code == 400
+    data = response.json()
+    equipment.refresh_from_db()
+    assert "detail" in data
+    assert equipment.returned_at is None

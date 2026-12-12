@@ -5,7 +5,11 @@ from rest_framework.response import Response
 from .composition import build_equipment_service
 from .models import Equipment
 from .serializers import BorrowRequestSerializer, EquipmentSerializer
-from .services import EquipmentNotFoundError, EquipmentUnavailableError
+from .services import (
+    EquipmentAlreadyAvailableError,
+    EquipmentNotFoundError,
+    EquipmentUnavailableError,
+)
 
 
 class EquipmentViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -30,4 +34,16 @@ class EquipmentViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             return Response(
                 {"detail": "équipement déjà emprunté"}, status=status.HTTP_400_BAD_REQUEST
             )
+        return Response(EquipmentSerializer(equipment).data)
+
+    @action(detail=True, methods=["put"], url_path="return")
+    def unborrow(self, request, pk=None):
+        service = build_equipment_service()
+        try:
+            equipment = service.return_equipment(pk)
+        except EquipmentAlreadyAvailableError:
+            return Response({"detail": "équipement disponible"}, status=status.HTTP_400_BAD_REQUEST)
+        except EquipmentNotFoundError:
+            return Response({"detail": "équipement non trouvé"}, status=status.HTTP_404_NOT_FOUND)
+
         return Response(EquipmentSerializer(equipment).data)
