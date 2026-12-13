@@ -53,6 +53,8 @@ def test_borrow_unknown_equipment_returns_404():
     body = {"first_name": "Pierre", "last_name": "Paul"}
     response = client.put(f"/api/equipment/{999}/borrow/", body, format="json")
     assert response.status_code == 404
+    data = response.json()
+    assert "detail" in data
 
 
 @pytest.mark.django_db
