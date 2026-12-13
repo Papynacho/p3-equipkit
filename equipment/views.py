@@ -61,6 +61,6 @@ class EquipmentViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         except EquipmentAlreadyAvailableError:
             return Response({"detail": "Équipement disponible"}, status=status.HTTP_400_BAD_REQUEST)
         except EquipmentNotFoundError:
-            return Response({"detail": "Équipement non trouvé"}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"detail": "Équipement introuvable"}, status=status.HTTP_404_NOT_FOUND)
 
         return Response(EquipmentSerializer(equipment).data)
