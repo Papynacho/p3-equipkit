@@ -4,11 +4,509 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>EquipIT</title>
+    <style>
+        :root {
+            --bg: #f5f6f8;
+            --card: #ffffff;
+            --text: #1d2430;
+            --muted: #5b6573;
+            --border: #d9dde3;
+            --accent: #1f5fbf;
+            --ok-bg: #e3f4e8;
+            --ok-text: #14602b;
+            --busy-bg: #fdeacb;
+            --busy-text: #7a4b00;
+            --error-bg: #fbe3e3;
+            --error-text: #8a1c1c;
+            --success-bg: #e3f4e8;
+            --success-text: #14602b;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.45;
+        }
+
+        main {
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 24px 16px 48px;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        h1 { margin: 0; font-size: 1.8rem; }
+        .subtitle { margin: 2px 0 0; color: var(--muted); }
+
+        .lang-switch { display: flex; gap: 6px; }
+
+        .lang-switch button {
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font: inherit;
+        }
+
+        .lang-switch button[aria-pressed="true"] {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+
+        #message {
+            min-height: 1.5rem;
+            margin-bottom: 16px;
+        }
+
+        .notice {
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+        .notice.error { background: var(--error-bg); color: var(--error-text); }
+        .notice.success { background: var(--success-bg); color: var(--success-text); }
+
+        .list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .card h2 { margin: 0; font-size: 1.15rem; }
+        .category { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+        .badge {
+            align-self: flex-start;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .badge.available { background: var(--ok-bg); color: var(--ok-text); }
+        .badge.borrowed { background: var(--busy-bg); color: var(--busy-text); }
+
+        .details { margin: 0; font-size: 0.92rem; color: var(--muted); }
+
+        form { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+
+        label { font-size: 0.9rem; display: flex; flex-direction: column; gap: 3px; }
+
+        input[type="text"] {
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font: inherit;
+        }
+
+        button.action {
+            padding: 9px 14px;
+            border: none;
+            border-radius: 6px;
+            background: var(--accent);
+            color: #ffffff;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button.action.secondary { background: #3b4656; }
+        button.action:disabled { opacity: 0.6; cursor: wait; }
+
+        button:focus-visible, input:focus-visible {
+            outline: 3px solid #f2b705;
+            outline-offset: 2px;
+        }
+
+        .empty, .loading { color: var(--muted); }
+    </style>
 </head>
 <body>
-    <main>
-        <h1>EquipIT</h1>
-        <p>Gestion du materiel informatique.</p>
-    </main>
+<main>
+    <header>
+        <div>
+            <h1>EquipIT</h1>
+            <p class="subtitle" data-i18n="subtitle">Gestion du matériel informatique</p>
+        </div>
+        <div class="lang-switch" role="group" aria-label="Langue / Language">
+            <button type="button" data-lang="fr" aria-pressed="true">FR</button>
+            <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+    </header>
+
+    <div id="message" role="status" aria-live="polite"></div>
+    <section id="equipment-list" class="list" aria-busy="true"></section>
+</main>
+
+<script>
+    "use strict";
+
+    var API_URL = "/api/equipment/";
+
+    var TEXTS = {
+        fr: {
+            subtitle: "Gestion du matériel informatique",
+            loading: "Chargement du matériel…",
+            empty: "Aucun équipement pour le moment.",
+            available: "Disponible",
+            borrowed: "Emprunté",
+            borrowedBy: "Emprunté par",
+            since: "depuis le",
+            lastBorrower: "Dernier emprunteur :",
+            returnedAt: "Retourné le",
+            firstName: "Prénom",
+            lastName: "Nom",
+            borrowButton: "Emprunter",
+            returnButton: "Retourner",
+            borrowedOk: "Emprunt enregistré pour",
+            returnedOk: "Retour enregistré pour",
+            invalidBody: "Le prénom et le nom sont obligatoires.",
+            alreadyBorrowed: "Cet équipement est déjà emprunté.",
+            alreadyAvailable: "Cet équipement est déjà disponible.",
+            notFound: "Équipement introuvable.",
+            networkError: "Le serveur ne répond pas. Vérifiez qu'il est lancé.",
+            unexpectedError: "Une erreur inattendue est survenue."
+        },
+        en: {
+            subtitle: "IT equipment management",
+            loading: "Loading equipment…",
+            empty: "No equipment yet.",
+            available: "Available",
+            borrowed: "Borrowed",
+            borrowedBy: "Borrowed by",
+            since: "since",
+            lastBorrower: "Last borrower:",
+            returnedAt: "Returned on",
+            firstName: "First name",
+            lastName: "Last name",
+            borrowButton: "Borrow",
+            returnButton: "Return",
+            borrowedOk: "Borrowing recorded for",
+            returnedOk: "Return recorded for",
+            invalidBody: "First name and last name are required.",
+            alreadyBorrowed: "This equipment is already borrowed.",
+            alreadyAvailable: "This equipment is already available.",
+            notFound: "Equipment not found.",
+            networkError: "The server is not responding. Check that it is running.",
+            unexpectedError: "An unexpected error occurred."
+        }
+    };
+
+    var language = "fr";
+    try {
+        var savedLanguage = window.localStorage.getItem("equipit-language");
+        if (savedLanguage === "fr" || savedLanguage === "en") {
+            language = savedLanguage;
+        }
+    } catch (error) {
+        // Le stockage du navigateur peut être indisponible : on garde le français.
+    }
+
+    var equipmentList = [];
+    var isLoading = true;
+
+    var listElement = document.getElementById("equipment-list");
+    var messageElement = document.getElementById("message");
+
+    function text(key) {
+        return TEXTS[language][key];
+    }
+
+    function readCookie(name) {
+        var parts = document.cookie ? document.cookie.split("; ") : [];
+        for (var i = 0; i < parts.length; i++) {
+            var pair = parts[i].split("=");
+            if (pair[0] === name) {
+                return decodeURIComponent(pair.slice(1).join("="));
+            }
+        }
+        return null;
+    }
+
+    function formatDate(isoString) {
+        var date = new Date(isoString);
+        if (isNaN(date.getTime())) {
+            return isoString;
+        }
+        return date.toLocaleString(language === "fr" ? "fr-FR" : "en-GB");
+    }
+
+    // Appel HTTP vers l'API : renvoie toujours { ok, status, data } sans lever d'erreur
+    // pour un code 400 ou 404 (seule une panne réseau lève une exception).
+    function callApi(url, method, body) {
+        var headers = { "Accept": "application/json" };
+        var options = { method: method, headers: headers };
+
+        if (body) {
+            headers["Content-Type"] = "application/json";
+            options.body = JSON.stringify(body);
+        }
+
+        // Si une session Django est ouverte (admin), les écritures exigent le jeton CSRF.
+        var csrfToken = readCookie("csrftoken");
+        if (method !== "GET" && csrfToken) {
+            headers["X-CSRFToken"] = csrfToken;
+        }
+
+        return fetch(url, options).then(function (response) {
+            return response.json().then(
+                function (data) {
+                    return { ok: response.ok, status: response.status, data: data };
+                },
+                function () {
+                    return { ok: response.ok, status: response.status, data: null };
+                }
+            );
+        });
+    }
+
+    function showMessage(kind, content) {
+        messageElement.textContent = "";
+        if (!content) {
+            return;
+        }
+        var notice = document.createElement("div");
+        notice.className = "notice " + kind;
+        notice.textContent = content;
+        messageElement.appendChild(notice);
+    }
+
+    function showNetworkError() {
+        showMessage("error", text("networkError"));
+    }
+
+    function replaceEquipment(updated) {
+        for (var i = 0; i < equipmentList.length; i++) {
+            if (equipmentList[i].id === updated.id) {
+                equipmentList[i] = updated;
+                return;
+            }
+        }
+    }
+
+    function loadEquipment() {
+        isLoading = true;
+        render();
+        return callApi(API_URL, "GET").then(function (result) {
+            isLoading = false;
+            if (result.ok && Array.isArray(result.data)) {
+                equipmentList = result.data;
+            } else {
+                showMessage("error", text("unexpectedError"));
+            }
+            render();
+        }).catch(function () {
+            isLoading = false;
+            render();
+            showNetworkError();
+        });
+    }
+
+    function borrow(equipment, firstName, lastName) {
+        var url = API_URL + equipment.id + "/borrow/";
+        var body = { first_name: firstName, last_name: lastName };
+
+        return callApi(url, "PUT", body).then(function (result) {
+            if (result.ok) {
+                replaceEquipment(result.data);
+                showMessage("success", text("borrowedOk") + " " + result.data.name + ".");
+                render();
+            } else if (result.status === 400 && result.data && result.data.detail) {
+                // Erreur métier : l'équipement est déjà emprunté. On recharge la liste.
+                showMessage("error", text("alreadyBorrowed"));
+                return loadEquipment();
+            } else if (result.status === 400) {
+                // Erreur de validation du corps : un message par champ.
+                showMessage("error", text("invalidBody"));
+            } else if (result.status === 404) {
+                showMessage("error", text("notFound"));
+                return loadEquipment();
+            } else {
+                showMessage("error", text("unexpectedError"));
+            }
+        }).catch(showNetworkError);
+    }
+
+    function giveBack(equipment) {
+        var url = API_URL + equipment.id + "/return/";
+
+        return callApi(url, "PUT").then(function (result) {
+            if (result.ok) {
+                replaceEquipment(result.data);
+                showMessage("success", text("returnedOk") + " " + result.data.name + ".");
+                render();
+            } else if (result.status === 400) {
+                showMessage("error", text("alreadyAvailable"));
+                return loadEquipment();
+            } else if (result.status === 404) {
+                showMessage("error", text("notFound"));
+                return loadEquipment();
+            } else {
+                showMessage("error", text("unexpectedError"));
+            }
+        }).catch(showNetworkError);
+    }
+
+    // Création d'éléments via textContent (jamais innerHTML) : les noms saisis par
+    // les utilisateurs ne peuvent donc pas injecter de HTML dans la page.
+    function createElement(tag, className, content) {
+        var element = document.createElement(tag);
+        if (className) {
+            element.className = className;
+        }
+        if (content !== undefined) {
+            element.textContent = content;
+        }
+        return element;
+    }
+
+    function createField(labelText, name) {
+        var label = createElement("label", null, labelText);
+        var input = document.createElement("input");
+        input.type = "text";
+        input.name = name;
+        input.required = true;
+        input.maxLength = 80;
+        input.autocomplete = "off";
+        label.appendChild(input);
+        return { label: label, input: input };
+    }
+
+    function createBorrowForm(equipment) {
+        var form = document.createElement("form");
+        var first = createField(text("firstName"), "first_name");
+        var last = createField(text("lastName"), "last_name");
+        var button = createElement("button", "action", text("borrowButton"));
+        button.type = "submit";
+
+        form.appendChild(first.label);
+        form.appendChild(last.label);
+        form.appendChild(button);
+
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            button.disabled = true;
+            borrow(equipment, first.input.value.trim(), last.input.value.trim());
+        });
+        return form;
+    }
+
+    function createReturnButton(equipment) {
+        var button = createElement("button", "action secondary", text("returnButton"));
+        button.type = "button";
+        button.addEventListener("click", function () {
+            button.disabled = true;
+            giveBack(equipment);
+        });
+        return button;
+    }
+
+    function createCard(equipment) {
+        var card = createElement("article", "card");
+        card.appendChild(createElement("h2", null, equipment.name));
+        card.appendChild(createElement("p", "category", equipment.category));
+
+        var badgeKind = equipment.is_available ? "available" : "borrowed";
+        card.appendChild(createElement("span", "badge " + badgeKind, text(badgeKind)));
+
+        if (!equipment.is_available) {
+            var who = equipment.borrower_first_name + " " + equipment.borrower_last_name;
+            var line = text("borrowedBy") + " " + who;
+            if (equipment.borrowed_at) {
+                line += " " + text("since") + " " + formatDate(equipment.borrowed_at);
+            }
+            card.appendChild(createElement("p", "details", line));
+            card.appendChild(createReturnButton(equipment));
+        } else {
+            if (equipment.borrower_first_name || equipment.borrower_last_name) {
+                var previous = equipment.borrower_first_name + " " + equipment.borrower_last_name;
+                var previousLine = text("lastBorrower") + " " + previous;
+                if (equipment.returned_at) {
+                    previousLine += " (" + text("returnedAt") + " " + formatDate(equipment.returned_at) + ")";
+                }
+                card.appendChild(createElement("p", "details", previousLine));
+            }
+            card.appendChild(createBorrowForm(equipment));
+        }
+        return card;
+    }
+
+    function render() {
+        listElement.textContent = "";
+        listElement.setAttribute("aria-busy", isLoading ? "true" : "false");
+
+        if (isLoading) {
+            listElement.appendChild(createElement("p", "loading", text("loading")));
+            return;
+        }
+        if (equipmentList.length === 0) {
+            listElement.appendChild(createElement("p", "empty", text("empty")));
+            return;
+        }
+        for (var i = 0; i < equipmentList.length; i++) {
+            listElement.appendChild(createCard(equipmentList[i]));
+        }
+    }
+
+    function applyLanguage() {
+        document.documentElement.lang = language;
+
+        var translatable = document.querySelectorAll("[data-i18n]");
+        for (var i = 0; i < translatable.length; i++) {
+            translatable[i].textContent = text(translatable[i].getAttribute("data-i18n"));
+        }
+
+        var buttons = document.querySelectorAll(".lang-switch button");
+        for (var j = 0; j < buttons.length; j++) {
+            var isActive = buttons[j].getAttribute("data-lang") === language;
+            buttons[j].setAttribute("aria-pressed", isActive ? "true" : "false");
+        }
+        render();
+    }
+
+    function setLanguage(newLanguage) {
+        language = newLanguage;
+        try {
+            window.localStorage.setItem("equipit-language", language);
+        } catch (error) {
+            // Sans stockage, la langue reste valable jusqu'au rechargement de la page.
+        }
+        showMessage("success", "");
+        applyLanguage();
+    }
+
+    var languageButtons = document.querySelectorAll(".lang-switch button");
+    for (var k = 0; k < languageButtons.length; k++) {
+        languageButtons[k].addEventListener("click", function (event) {
+            setLanguage(event.currentTarget.getAttribute("data-lang"));
+        });
+    }
+
+    applyLanguage();
+    loadEquipment();
+</script>
 </body>
 </html>
