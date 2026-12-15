@@ -115,3 +115,9 @@ def test_return_available_equipment_returns_400():
     equipment.refresh_from_db()
     assert "detail" in data
     assert equipment.returned_at is None
+
+
+def test_home_page_returns_200():
+    client = APIClient()
+    response = client.get("/")
+    assert response.status_code == 200
